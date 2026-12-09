@@ -31,14 +31,9 @@ function Footer() {
             이용약관
           </a>
         </nav>
-        <p className="site-footer-company">
-          <span>㈜케이티</span>
-          <span>경기도 성남시 분당구 불정로 90 (정자동)</span>
-          <span>대표자명 : 박윤영</span>
-          <span>사업자등록번호 : 102-81-42945</span>
-          <span>통신판매업신고 : 2002-경기성남-0048</span>
-        </p>
-        <p className="site-footer-copy">© 2022 KT Corp. All rights reserved.</p>
+        <p className="site-footer-company">KT 에이블스쿨 AI 트랙 미니프로젝트 3반 9조</p>
+        <p className="site-footer-company">교육용 비상업 프로젝트입니다.</p>
+        <p className="site-footer-copy">© 2026 Boogle 팀</p>
       </div>
     </footer>
   );
