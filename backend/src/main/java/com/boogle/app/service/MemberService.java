@@ -13,10 +13,10 @@ import com.boogle.app.dto.PasswordChangeRequest;
 import com.boogle.app.dto.SignupRequest;
 import com.boogle.app.exception.BadRequestException;
 import com.boogle.app.exception.DuplicateException;
-import com.boogle.app.exception.BadRequestException;
 
 import java.time.LocalDateTime;
 import java.util.Arrays;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -28,6 +28,8 @@ public class MemberService {
 
     @Value("${app.admin-emails:}")
     private String adminEmails;
+
+    private static final Set<String> RESERVED_NICKNAMES = Set.of("도서관지기", "떠난글벗");
 
     // 구글 로그인: 있으면 회원, 없으면 가입
     @Transactional
@@ -64,6 +66,7 @@ public class MemberService {
         if (memberRepository.existsByLoginIdIgnoreCase(req.getLoginId())) {
             throw new DuplicateException("이미 사용 중인 아이디예요.");
         }
+        checkNickname(req.getUsername());
         Member member = new Member();
         member.setLoginId(req.getLoginId());
         member.setPassword(passwordEncoder.encode(req.getPassword()));
@@ -91,18 +94,35 @@ public class MemberService {
                 .anyMatch(admin -> admin.equalsIgnoreCase(email));
     }
 
+    private boolean isReservedNickname(String username) {
+        if (username == null) return false;
+        return RESERVED_NICKNAMES.contains(username.replaceAll("\\s", ""));
+    }
+
+    private void checkNickname(String username) {
+        if (isReservedNickname(username)) {
+            throw new BadRequestException("사용할 수 없는 닉네임이에요.");
+        }
+    }
+
     // 구글 이름을 닉네임 규칙(2~20자)에 맞추기
     private String toNickname(String googleName) {
         String name = (googleName == null || googleName.isBlank()) ? "독자" : googleName.trim();
         if (name.length() > 20) name = name.substring(0, 20);
         if (name.length() < 2) name = name + "님";
+        if (isReservedNickname(name)) name = "독자";
         return name;
     }
 
     // 닉네임 변경
     @Transactional
     public Member changeNickname(Member member, String username) {
-        member.setUsername(username.trim());
+        String trimmed = username.trim();
+        if (trimmed.length() < 2 || trimmed.length() > 20) {
+            throw new BadRequestException("닉네임은 2~20자로 입력해 주세요.");
+        }
+        checkNickname(trimmed);
+        member.setUsername(trimmed);
         return memberRepository.save(member);
     }
 
