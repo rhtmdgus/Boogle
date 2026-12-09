@@ -426,6 +426,7 @@ function App() {
             onNotice={setNotice}
             onNeedLogin={needLogin}
             onOpenWriter={goWriter}
+            onOpenBook={goDetail}
           />
         )}
 
