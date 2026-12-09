@@ -20,7 +20,7 @@ function wrapCommentContent(content) {
 }
 
 // 이야기 상세 (POST-03, POST-06)
-function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError, onNotice, onNeedLogin, onOpenWriter }) {
+function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError, onNotice, onNeedLogin, onOpenWriter, onOpenBook }) {
   const [post, setPost] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -219,9 +219,9 @@ function PostDetail({ postId, user, onBack, onEdit, onDeleted, onError, onNotice
       </header>
 
       {post.bookTitle && (
-        <p className="post-book-link">
+        <button type="button" className="post-book-link" onClick={() => onOpenBook(post.bookId)}>
           이 이야기의 도서 <strong>{post.bookTitle}</strong>
-        </p>
+        </button>
       )}
 
       <PostImages images={post.images} />
