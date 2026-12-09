@@ -8,7 +8,7 @@ KT AIVLE School 10기 AI 트랙 · 수도권 3반 9조 · 4차(Frontend) / 5차(
 
 [GitHub 저장소](https://github.com/rhtmdgus/Boogle) | [API 설계서 초안(Notion)](https://app.notion.com/p/API-42fef4b1e8fe806aa582d28da742ef92?source=copy_link)
 
-> 구현 기준: 2026-12-08, main `a9253d2` (PR #44 병합). Notion 초안과 실제 구현이 다른 경우 현재 코드 기준으로 작성했습니다.
+> 구현 기준: 2026-12-09, main `91e7b74` (PR #51 병합). Notion 초안과 실제 구현이 다른 경우 현재 코드 기준으로 작성했습니다.
 
 **REST API 64개 · Entity 13개 · Controller 15개 · 최초 설계 API 36개 구현**
 
@@ -28,17 +28,16 @@ KT AIVLE School 10기 AI 트랙 · 수도권 3반 9조 · 4차(Frontend) / 5차(
 
 | 화면 | 기능 |
 |---|---|
-| 공통 | 영상 인트로, 헤더, 햄버거 메뉴, 이용 안내, Footer, 확인 모달, 알림, NotFound 화면, 동적 탭 제목 |
+| 공통 | 영상 인트로, 헤더, 햄버거 메뉴, 이용 안내, Footer, 확인 모달, 알림, NotFound 화면, 동적 탭 제목, 공통 스켈레톤 UI, PWA 설치 지원 |
 | 홈 | 제목·저자 검색, 인기 도서, 최신 도서, 구분·장르 필터, 더 보기, 구독 독자의 새 책, 취향 맞춤 추천 |
 | 도서 상세 | 표지, 내용, 평균 별점, 좋아요 즉시 반영 및 실패 시 롤백, 리뷰, 상세 URL 및 링크 공유, 작성자 및 관리자 수정·삭제, 유사 도서 추천, 독자 서재 이동 |
 | 도서 등록·수정 | 입력 검증, AI 표지 후보 2장 생성 및 선택, 변경 항목 저장 |
-| 회원 | 아이디 중복 확인, 회원가입, 일반 로그인, Google 로그인, 로그아웃 |
+| 회원 | 아이디 중복 확인, 필수 약관 동의, 회원가입, 일반 로그인, Google 로그인, 로그아웃 |
 | 마이페이지 | 프로필·가입일, 등록 도서·좋아요 도서·별점·리뷰·좋아요 게시글·작성 글·댓글 조회, 닉네임·비밀번호 변경, 회원 탈퇴 |
 | 북적북적 | 게시판 목록, 인기 게시글, 검색, 게시글 CRUD, 좋아요·취소, 댓글 CRUD, 사진 첨부, 임시저장, 신고, URL 기반 검색·페이지 관리 |
-| 관리자 | 게시판 추가·수정·숨김 API, 공지 작성, 콘텐츠 관리, 신고 목록·숨김·복원·삭제 |
-
-| 작가 서재 | 독자 프로필, 등록 도서 및 게시글, 구독·구독 취소, 구독자 수 |
-| 활동 알림 | 좋아요·리뷰·구독·신고 등 활동 알림, 읽지 않은 알림 수, 읽음 처리, 관련 화면 이동 |
+| 관리자 | 게시판 추가·수정·숨김·순서 변경 화면 및 API, 공지 작성, 콘텐츠 관리, 신고 목록·숨김·복원·삭제 |
+| 독자 서재 | 독자 프로필, 등록 도서 및 게시글, 구독·구독 취소, 구독자 수 |
+| 활동 알림 | 좋아요·리뷰·구독·댓글·신고 등 활동 알림, 읽지 않은 알림 수, 읽음 처리, 관련 화면 이동 |
 
 ## 3. 기술 스택
 
@@ -48,6 +47,7 @@ KT AIVLE School 10기 AI 트랙 · 수도권 3반 9조 · 4차(Frontend) / 5차(
 | Backend | Java 17, Spring Boot 4.2.0, Spring MVC, Spring Data JPA, Hibernate, Lombok, Bean Validation |
 | Authentication | Spring Security, Google OAuth2, HttpSession, BCrypt |
 | Database | H2, File mode, JPA |
+| PWA | Web App Manifest, Service Worker, Cache Storage |
 | AI | OpenAI Images API, Spring RestClient |
 | Build / Collaboration | Gradle Wrapper, npm, Git, GitHub Pull Request, Notion |
 
@@ -147,7 +147,9 @@ DB 파일은 실행 작업 디렉터리 기준 `data/boogle.mv.db`에 저장되�
 
 ## 6. 데이터베이스 설계
 
-현재 구현된 Entity는 13개입니다. 아래 ERD는 실제 구현 관계를 중심으로 표현한 논리 ERD입니다.
+현재 구현된 Entity는 13개입니다. 팀에서 작성한 ERD 이미지와 실제 구현 관계를 나타낸 논리 ERD를 함께 제공합니다. 관계 및 선택성은 아래 논리 ERD를 기준으로 확인할 수 있습니다.
+
+![Boogle 팀 ERD](docs/screenshots/erd.png)
 
 ```mermaid
 erDiagram
@@ -175,7 +177,7 @@ erDiagram
 
 | Entity | 주요 데이터 |
 |---|---|
-| Member | id, loginId, email, password, username, role, provider, providerId, createdAt |
+| Member | id, loginId, email, password, username, role, provider, providerId, createdAt, termsAgreedAt |
 | Book | id, title, author, contents, category, genre, image, likeCount, rating, ratingCount, member, timestamps |
 | BookLike | id, book, member, createdAt |
 | BookRating | id, book, member, rating, createdAt |
@@ -196,6 +198,7 @@ erDiagram
 - 회원 탈퇴 시 로그인 ID, 이메일, 비밀번호, 외부 인증 ID를 제거하고 `provider=DELETED`, 닉네임 `떠난 글벗`으로 변경합니다. 기존 활동과 PK는 유지합니다. 이후 인증 요청에서 탈퇴 회원을 차단합니다.
 - `review`는 평균 별점, `reviewCount`는 별점 참여 인원입니다. 텍스트 리뷰 개수와 다릅니다.
 
+- 일반 회원가입 시 필수 이용약관·개인정보·연령 동의를 검증하고 `termsAgreedAt`에 동의 시각을 저장합니다.
 - 구독은 follower/following 조합, 신고는 post/member 조합에 유일성 제약을 적용합니다.
 - 알림은 수신자와 읽음 여부에 인덱스를 적용합니다. 게시글 사진 및 신고는 게시글 삭제 시 CASCADE 처리합니다.
 
@@ -284,10 +287,10 @@ erDiagram
 **회원가입 — POST /auth/signup**
 
 ```json
-{"loginId":"reader01","password":"example-password","username":"글벗"}
+{"loginId":"reader01","password":"example-password","username":"글벗","agreeTerms":true,"agreePrivacy":true,"agreeAge":true}
 ```
 
-일반 로그인은 `loginId`, `password`를 사용합니다. 회원 응답은 `id`, `loginId`, `email`, `username`, `role`, `provider`, `createdAt`을 포함하며 비밀번호는 반환하지 않습니다. Google 로그인 시작 경로는 `/oauth2/authorization/google`입니다.
+일반 회원가입의 세 동의 항목은 모두 필수입니다. 일반 로그인은 `loginId`, `password`를 사용합니다. 회원 응답은 `id`, `loginId`, `email`, `username`, `role`, `provider`, `createdAt`을 포함하며 비밀번호는 반환하지 않습니다. Google 로그인 시작 경로는 `/oauth2/authorization/google`입니다.
 
 **도서 목록 및 검색**
 
@@ -442,61 +445,95 @@ flowchart LR
 | 신고 관리 | 신고 사유 및 상세 내용 저장, 중복 신고 제한, 누적 5건 이상 자동 숨김, 관리자 처리 |
 | 게시글 사진 | 최대 5장, 장당 3MB 제한, BLOB 저장 및 별도 이미지 API |
 | 임시저장 | 브라우저 localStorage 기반 작성 내용 보존 |
+| 게시판 관리 | 관리자 마이페이지에서 게시판 생성·수정·숨김·순서 변경 |
 
-## 9. 주요 화면 (4차 프로젝트 캡처)
+### 로딩 UX 및 PWA
 
-아래 이미지는 Boogle의 기반이 된 4차 프론트엔드 프로젝트 화면으로, 도서 탐색과 AI 표지 생성의 주요 사용자 흐름을 보여줍니다.
+- 공통 Skeleton 컴포넌트 8종으로 도서·게시글·독자 서재 등의 로딩 상태를 표현합니다. CSS 애니메이션과 접근성 속성을 적용합니다.
+- Boogle 전용 SVG 파비콘과 앱 아이콘을 적용합니다.
+- Web App Manifest의 standalone 설정으로 지원 브라우저에서 앱 설치를 지원합니다.
+- Service Worker는 앱 셸 및 정적 리소스를 캐싱하고, 탐색 요청 실패 시 캐시된 셸 또는 연결 안내를 제공합니다. 설치 및 Service Worker는 HTTPS 또는 localhost 환경을 기준으로 합니다. 온라인 API 데이터의 오프라인 사용을 보장하지 않습니다.
 
-### 홈
+## 9. 주요 화면
 
-![홈](docs/screenshots/01_home.jpg)
+4·5차 프로젝트를 통합한 서비스의 실제 사용 화면입니다. 개발 과정에서 촬영한 화면으로 일부 문구는 최종 버전과 다를 수 있습니다.
 
-### 검색 결과
+### 9.1 서비스 인트로
 
-![검색 결과](docs/screenshots/02_search.jpg)
+![서비스 인트로](docs/screenshots/01_intro.png)
 
-### 햄버거 메뉴
+### 9.2 도서 탐색
 
-![햄버거 메뉴](docs/screenshots/03_menu.jpg)
+<table>
+  <tr><th width="50%">메인 도서 목록</th><th width="50%">도서 상세</th></tr>
+  <tr><td valign="top"><img src="docs/screenshots/02_home.png" alt="메인 도서 목록" width="100%"></td><td valign="top"><img src="docs/screenshots/03_book_detail.png" alt="도서 상세" width="100%"></td></tr>
+</table>
 
-### 도서 등록
+### 9.3 AI 표지 생성 및 도서 등록
 
-![도서 등록](docs/screenshots/04_register.png)
+<table>
+  <tr><th width="50%">AI 표지 생성</th><th width="50%">도서 리뷰</th></tr>
+  <tr><td valign="top"><img src="docs/screenshots/04_register.png" alt="AI 표지 생성" width="100%"></td><td valign="top"><img src="docs/screenshots/05_book_reviews.png" alt="도서 리뷰" width="100%"></td></tr>
+</table>
 
-### 표지 생성 대기
+### 9.4 개인화 추천
 
-![표지 생성 대기](docs/screenshots/05_waiting.jpg)
+<table>
+  <tr><th width="50%">함께 좋아한 책</th><th width="50%">취향 맞춤 책</th></tr>
+  <tr><td valign="top"><img src="docs/screenshots/06_related_books.png" alt="함께 좋아한 책" width="100%"></td><td valign="top"><img src="docs/screenshots/07_recommendation.png" alt="취향 맞춤 책" width="100%"></td></tr>
+</table>
 
-### 도서 상세
+### 9.5 독서 커뮤니티 · 북적북적
 
-![도서 상세](docs/screenshots/06_detail.png)
+<table>
+  <tr><th width="50%">북적북적 게시판</th><th width="50%">게시글 상세</th></tr>
+  <tr><td valign="top"><img src="docs/screenshots/08_community.png" alt="북적북적 게시판" width="100%"></td><td valign="top"><img src="docs/screenshots/09_post_detail.png" alt="게시글 상세" width="100%"></td></tr>
+</table>
 
-### 완료 알림
+### 9.6 커뮤니티 상호작용
 
-![완료 알림](docs/screenshots/07_notice.jpg)
+<table>
+  <tr><th width="50%">게시글 댓글 및 반응</th><th width="50%">활동 알림</th></tr>
+  <tr><td valign="top"><img src="docs/screenshots/10_post_comments.png" alt="게시글 댓글 및 반응" width="100%"></td><td valign="top"><img src="docs/screenshots/11_notification.png" alt="활동 알림" width="100%"></td></tr>
+</table>
 
-### 도서 수정
+### 9.7 독자 서재 및 구독
 
-![도서 수정](docs/screenshots/08_edit.jpg)
+<table>
+  <tr><th width="50%">독자 서재</th><th width="50%">구독한 독자의 새 책</th></tr>
+  <tr><td valign="top"><img src="docs/screenshots/12_reader_library.png" alt="독자 서재" width="100%"></td><td valign="top"><img src="docs/screenshots/13_following_books.png" alt="구독한 독자의 새 책" width="100%"></td></tr>
+</table>
 
-### 삭제 확인
+### 9.8 회원 및 관리자 기능
 
-![삭제 확인](docs/screenshots/09_delete.jpg)
+<table>
+  <tr><th width="50%">마이페이지</th><th width="50%">관리자 게시판 관리</th></tr>
+  <tr><td valign="top"><img src="docs/screenshots/14_mypage.png" alt="마이페이지" width="100%"></td><td valign="top"><img src="docs/screenshots/15_admin.png" alt="관리자 게시판 관리" width="100%"></td></tr>
+</table>
 
-### 모바일
+### 9.9 인증 및 사용자 경험
 
-![모바일](docs/screenshots/10_mobile.jpg)
+<table>
+  <tr><th width="50%">로그인</th><th width="50%">스켈레톤 UI</th></tr>
+  <tr><td valign="top"><img src="docs/screenshots/16_login.png" alt="로그인" width="100%"></td><td valign="top"><img src="docs/screenshots/17_skeleton.png" alt="스켈레톤 UI" width="100%"></td></tr>
+</table>
 
 ## 10. 폴더 구조
 
 ```text
 Boogle/
 ├── README.md
-├── docs/screenshots/
+├── docs/
+│   └── screenshots/
+│       ├── erd.png
+│       └── 01_intro.png ~ 17_skeleton.png
 ├── frontend/
 │   ├── package.json
 │   ├── vite.config.js
 │   ├── public/
+│   │   ├── boogle.svg
+│   │   ├── manifest.webmanifest
+│   │   └── sw.js
 │   └── src/
 │       ├── App.jsx
 │       ├── App.css
@@ -556,6 +593,10 @@ Boogle/
 | 독서 취향 발견 | 협업 필터링 및 구독 기반 추천 (#44) |
 | 커뮤니티 운영 | 신고 집계, 자동 숨김 및 관리자 신고 관리 (#44) |
 | 게시글 작성 편의 | 이미지 첨부 및 임시저장 (#44) |
+| 회원가입 동의 이력 | 필수 동의 검증 및 동의 시각 저장 (#46) |
+| 운영 편의 | 관리자 게시판 관리 화면 및 댓글 알림 (#47) |
+| 로딩 중 화면 변화 | 공통 스켈레톤 UI (#48) |
+| 서비스 브랜드 및 설치 | 전용 파비콘, PWA Manifest 및 Service Worker (#49, #50) |
 
 ## 12. 역할 분담
 
@@ -563,7 +604,7 @@ Boogle/
 
 | 이름 | 주요 담당 업무 |
 |---|---|
-| 정하람 | PM, App 기반 화면 전환 및 공통 레이아웃, Header·HamburgerMenu·ServiceGuideModal 구현, 도서 목록 카드 초기 구현, 도서 조회·검색 API 연동, 프로젝트 통합 및 Merge 관리 |
+| 정하람 | App 기반 화면 전환 및 공통 레이아웃, Header·HamburgerMenu·ServiceGuideModal 구현, 도서 목록 카드 초기 구현, 도서 조회·검색 API 연동, 프로젝트 통합 및 Merge 관리 |
 | 김재기 | 프로젝트 초기 구조 구성, 홈 화면, 검색 및 검색 결과, 카테고리·장르 필터, 인기 도서 및 도서 목록·카드, Footer, 공통 CSS·반응형 디자인, 사용자 안내 및 완료 알림, README 정리 |
 | 고승현 | 도서 상세 화면(BookDetail) 및 API 연동, 좋아요(LikeButton)와 별점(StarRating) 구현, 좋아요·별점 데이터 갱신 로직, 도서 수정·삭제 진입 및 삭제 확인 UI |
 | 양경모 | 도서 등록·수정 공용 폼(BookForm), 표지 선택 UI(CoverPicker), AI 표지 생성 서버 및 폼 연동, 도서 등록·수정·삭제 API 연결, 장르별 화풍 적용 |
@@ -573,11 +614,11 @@ Boogle/
 
 | 이름 | 주요 담당 업무 |
 |---|---|
-| 고승현 | PM, API·ERD 설계 검토, 개발 일정 및 역할 관리, PR 코드 리뷰, 충돌 조율, 프로젝트 통합 및 Merge 관리, 기술 문서 작성 |
-| 박영민 | 일반 회원가입 및 로그인, Google OAuth 2.0 인증, 세션 관리, 로그아웃, 로그인·회원가입 UI, 회원 정보 수정, 비밀번호 변경, 회원 탈퇴, 마이페이지 및 개인 활동 조회 화면 연동 |
+| 고승현 | PM, API·ERD 설계 검토, 개발 일정 및 역할 관리, PR 코드 리뷰, 충돌 조율, 프로젝트 통합 관리, 기술 문서 작성, Boogle 전용 파비콘 적용 |
+| 박영민 | 일반 회원가입 및 로그인, Google OAuth 2.0 인증, 세션 관리, 로그아웃, 로그인·회원가입 UI, 회원 정보 수정, 비밀번호 변경, 회원 탈퇴, 마이페이지 및 개인 활동 조회 화면 연동, 회원가입 필수 약관 동의 및 동의 이력 관리 |
 | 양경모 | 도서 CRUD, 검색 및 조회, 인기 도서, 도서 좋아요, 별점, 리뷰 CRUD, 개인 도서 활동 조회 API |
-| 김재기 | 게시판 및 게시글 CRUD, 백엔드 연동, DB 초기화, 공통 예외 처리, AI 표지 생성 백엔드 통합, 조회 성능 개선, 상세 URL 라우팅, 작가 서재, 구독, 알림, 도서 추천, 신고, 사진 첨부 및 임시저장 |
-| 정하람 | 게시글 좋아요 및 취소, 댓글 CRUD, 게시글 상세 화면 연동, 햄버거 메뉴 및 홈 화면 UX 개선 |
+| 김재기 | 게시판 및 게시글 CRUD, 백엔드 연동, DB 초기화, 공통 예외 처리, AI 표지 생성 백엔드 통합, 조회 성능 개선, 상세 URL 라우팅, 독자 서재, 구독, 알림, 도서 추천, 신고, 사진 첨부 및 임시저장, 관리자 게시판 관리, PWA 설치 지원, 이용 안내 및 Footer 개선 |
+| 정하람 | 게시글 좋아요 및 취소, 댓글 CRUD, 게시글 상세 화면 연동, 햄버거 메뉴 및 홈 화면 UX 개선, 댓글 알림 연동, 공통 스켈레톤 UI |
 
 역할 분담은 4차 프로젝트의 주요 PR 및 개발 이력과 5차 프로젝트의 API 설계서 및 주요 PR을 기준으로 정리했습니다.
 
@@ -616,7 +657,14 @@ Boogle/
 | #40 | 마이페이지 7개 활동 탭 및 조회 API 연동 |
 | #41 | 블랙톤 디자인 적용 |
 | #43 | 햄버거 메뉴 및 로그인 홈 화면 개선 |
-| #44 | 작가 서재, 구독, 알림, 신고, 취향 추천, 사진 첨부 및 임시저장 |
+| #44 | 독자 서재, 구독, 알림, 신고, 취향 추천, 사진 첨부 및 임시저장 |
+| #45 | 기술 문서 및 README 개선 |
+| #46 | 필수 약관 동의 및 동의 이력 관리 |
+| #47 | 관리자 게시판 관리, 댓글 알림, 마이페이지 탭 개선 |
+| #48 | 공통 스켈레톤 UI |
+| #49 | Boogle 전용 파비콘 |
+| #50 | 게시글 연관 도서 이동, PWA 설치 지원, 이용 안내 개선 |
+| #51 | 교육용 비상업 프로젝트 Footer 문구 적용 |
 
 ## 15. 프로젝트 성과
 
